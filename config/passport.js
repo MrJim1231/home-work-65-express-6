@@ -8,7 +8,7 @@ passport.use(
     { usernameField: "email", passwordField: "password" },
     async (email, password, done) => {
       try {
-        const user = User.getByEmail(email);
+        const user = await User.getByEmail(email);
         if (!user) return done(null, false, { message: "Invalid credentials" });
 
         const ok = await bcrypt.compare(password, user.password);
@@ -24,14 +24,18 @@ passport.use(
 
 // что сохраняем в сессию
 passport.serializeUser((user, done) => {
-  done(null, user.id);
+  done(null, user._id);
 });
 
 // как восстановить пользователя из сессии
-passport.deserializeUser((id, done) => {
-  const user = User.getById(Number(id));
-  if (!user) return done(null, false);
-  done(null, user);
+passport.deserializeUser(async (id, done) => {
+  try {
+    const user = await User.getById(id);
+    if (!user) return done(null, false);
+    done(null, user);
+  } catch (err) {
+    done(err);
+  }
 });
 
 module.exports = passport;

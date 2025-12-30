@@ -2,6 +2,7 @@ require("dotenv").config(); // 🔹 ENV В САМОМ ВЕРХУ
 
 const express = require("express");
 const session = require("express-session");
+const mongoose = require("mongoose");
 const morgan = require("morgan");
 const path = require("path");
 const cookieParser = require("cookie-parser");
@@ -24,6 +25,16 @@ const errorHandler = require("./middlewares/errorHandler");
 const app = express();
 
 // =======================
+// database connection
+// =======================
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/home-work-64";
+
+mongoose
+  .connect(MONGODB_URI)
+  .then(() => console.log("✅ Connected to MongoDB Atlas"))
+  .catch((err) => console.error("❌ MongoDB connection error:", err));
+
+// =======================
 // base middlewares
 // =======================
 app.use(express.json());
@@ -39,7 +50,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(
   session({
     name: process.env.SESSION_NAME || "sid",
-    secret: process.env.SESSION_SECRET,
+    secret: process.env.SESSION_SECRET || "default_secret",
     resave: false,
     saveUninitialized: false,
     cookie: {

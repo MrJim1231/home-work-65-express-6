@@ -10,70 +10,78 @@ const router = express.Router();
 /**
  * 🔐 Регистрация
  */
-router.post("/register", validateUser, async (req, res) => {
-  const { username, password } = req.body;
+router.post("/register", validateUser, async (req, res, next) => {
+  try {
+    const { username, password } = req.body;
 
-  // хешируем пароль
-  const hashedPassword = await bcrypt.hash(password, 10);
+    // хешируем пароль
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-  const user = User.create({
-    username,
-    password: hashedPassword,
-  });
+    const user = await User.create({
+      username,
+      password: hashedPassword,
+    });
 
-  const token = jwt.sign(
-    {
-      id: user.id,
-      username: user.username,
-      role: user.role, // 👈 Берем роль из объекта пользователя
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: "1h" }
-  );
+    const token = jwt.sign(
+      {
+        id: user._id,
+        username: user.username,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
 
-  res.cookie("token", token, {
-    httpOnly: true,
-    path: "/",
-  });
+    res.cookie("token", token, {
+      httpOnly: true,
+      path: "/",
+    });
 
-  res.status(201).json({
-    message: "User registered and logged in",
-    user: { id: user.id, username: user.username },
-  });
+    res.status(201).json({
+      message: "User registered and logged in",
+      user: { id: user._id, username: user.username },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 /**
  * 🔐 Логин
  */
-router.post("/login", validateUser, async (req, res) => {
-  const { username, password } = req.body;
+router.post("/login", validateUser, async (req, res, next) => {
+  try {
+    const { username, password } = req.body;
 
-  const user = User.getAll().find((u) => u.username === username);
-  if (!user) {
-    return res.status(401).send("Invalid credentials");
+    const user = await User.getByUsername(username);
+    if (!user) {
+      return res.status(401).send("Invalid credentials");
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      return res.status(401).send("Invalid credentials");
+    }
+
+    const token = jwt.sign(
+      {
+        id: user._id,
+        username: user.username,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      path: "/",
+    });
+
+    res.send("Logged in successfully");
+  } catch (error) {
+    next(error);
   }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-  if (!isPasswordValid) {
-    return res.status(401).send("Invalid credentials");
-  }
-
-  const token = jwt.sign(
-    {
-      id: user.id,
-      username: user.username,
-      role: user.role, // 👈 Берем роль из объекта пользователя
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: "1h" }
-  );
-
-  res.cookie("token", token, {
-    httpOnly: true,
-    path: "/",
-  });
-
-  res.send("Logged in successfully");
 });
 
 /**

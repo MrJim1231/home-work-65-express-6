@@ -7,31 +7,35 @@ const validateUser = require("../middlewares/validateUser");
 const router = express.Router();
 
 // Регистрация (email + password)
-router.post("/register", validateUser, async (req, res) => {
-  const { email, password, username } = req.body;
+router.post("/register", validateUser, async (req, res, next) => {
+  try {
+    const { email, password, username } = req.body;
 
-  const exists = User.getByEmail(email);
-  if (exists) {
-    return res.status(409).send("User with this email already exists");
-  }
+    const exists = await User.getByEmail(email);
+    if (exists) {
+      return res.status(409).send("User with this email already exists");
+    }
 
-  const hashed = await bcrypt.hash(password, 10);
+    const hashed = await bcrypt.hash(password, 10);
 
-  const user = User.create({
-    email,
-    username,
-    password: hashed,
-    role: "user",
-  });
-
-  // авто-логин после регистрации (создаст сессию)
-  req.login(user, (err) => {
-    if (err) return res.status(500).send("Login after register failed");
-    return res.status(201).json({
-      message: "Registered and logged in (session)",
-      user: { id: user.id, email: user.email, username: user.username },
+    const user = await User.create({
+      email,
+      username,
+      password: hashed,
+      role: "user",
     });
-  });
+
+    // авто-логин после регистрации (создаст сессию)
+    req.login(user, (err) => {
+      if (err) return res.status(500).send("Login after register failed");
+      return res.status(201).json({
+        message: "Registered and logged in (session)",
+        user: { id: user._id, email: user.email, username: user.username },
+      });
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Логин (через passport-local)

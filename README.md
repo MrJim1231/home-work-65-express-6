@@ -12,7 +12,7 @@
 
 - **MVC-архитектура** с чётким разделением:
   - controllers
-  - models
+  - models (Mongoose / MongoDB Atlas)
   - routes
   - middlewares
 
@@ -105,12 +105,29 @@ Swagger UI доступен по адресу:
 ```bash
 npm install
 npm start
-
 ```
 
 После запуска:
-Сервер: http://localhost:3000
-Swagger: http://localhost:3000/docs
+- Сервер: http://localhost:3000
+- Swagger: http://localhost:3000/docs
+
+---
+
+## 🗄 База данных (MongoDB Atlas)
+
+В данной версии проекта данные хранятся в **MongoDB Atlas**.
+
+### Настройка подключения:
+
+1. Создайте кластер в [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
+2. Создайте файл `.env` на основе `.env.example`.
+3. Вставьте вашу строку подключения в переменную `MONGODB_URI`.
+
+### Модели данных (Mongoose):
+- **User**: хранит `username`, `email`, `password` (hashed) и `role`.
+- **Article**: хранит `title` и `content`.
+
+---
 
 ```bash
 project/
@@ -136,7 +153,7 @@ project/
 │   ├── ensureAuth.js          # Passport middleware (session check)
 │   └── errorHandler.js        # глобальный обработчик ошибок
 │
-├── models/                    # in-memory модели (имитация БД)
+├── models/                    # Mongoose модели
 │   ├── User.js
 │   └── Article.js
 │

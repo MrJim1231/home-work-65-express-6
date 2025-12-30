@@ -1,82 +1,69 @@
-let nextId = 3;
+const mongoose = require("mongoose");
 
-// временные данные (имитация БД)
-let users = [
-  {
-    id: 1,
-    email: "admin@test.com",
-    username: "admin",
-    password: "hashed-password-1", // ⚠️ тут в реальности bcrypt hash
-    role: "admin",
+const userSchema = new mongoose.Schema({
+  email: {
+    type: String,
+    unique: true,
+    sparse: true, // Позволяет иметь пользователей без email (если используем username)
+    trim: true,
+    lowercase: true,
   },
-  {
-    id: 2,
-    email: "user@test.com",
-    username: "user",
-    password: "hashed-password-2", // ⚠️ тут в реальности bcrypt hash
-    role: "user",
+  username: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true,
   },
-];
+  password: {
+    type: String,
+    required: true,
+  },
+  role: {
+    type: String,
+    enum: ["user", "admin"],
+    default: "user",
+  },
+}, { timestamps: true });
 
-// получить всех пользователей
-function getAll() {
-  return users;
-}
+const User = mongoose.model("User", userSchema);
 
-// получить пользователя по ID
-function getById(id) {
-  return users.find((u) => u.id === id);
-}
-
-// получить пользователя по email (для Passport)
-function getByEmail(email) {
-  return users.find((u) => u.email === email);
-}
-
-// создать пользователя
-function create(data) {
-  const user = {
-    id: nextId++,
-    email: data.email,
-    username: data.username || data.email,
-    password: data.password, // сюда приходит УЖЕ захешированный пароль
-    role: data.role || "user",
-  };
-
-  users.push(user);
-  return user;
-}
-
-// обновить пользователя
-function update(id, data) {
-  const index = users.findIndex((u) => u.id === id);
-  if (index === -1) return null;
-
-  users[index] = {
-    ...users[index],
-    email: data.email ?? users[index].email,
-    username: data.username ?? users[index].username,
-    password: data.password ?? users[index].password,
-    role: data.role ?? users[index].role,
-  };
-
-  return users[index];
-}
-
-// удалить пользователя
-function remove(id) {
-  const index = users.findIndex((u) => u.id === id);
-  if (index === -1) return false;
-
-  users.splice(index, 1);
-  return true;
-}
-
+// Вспомогательные методы для совместимости с существующим кодом (чтобы меньше менять контроллеры)
 module.exports = {
-  getAll,
-  getById,
-  getByEmail,
-  create,
-  update,
-  remove,
+  // Мы экспортируем саму модель и несколько "статиков" для удобного перехода
+  model: User,
+  
+  async getAll() {
+    return await User.find();
+  },
+  
+  async getById(id) {
+    return await User.findById(id);
+  },
+  
+  async getByEmail(email) {
+    return await User.findOne({ email });
+  },
+  
+  async getByUsername(username) {
+    return await User.findOne({ username });
+  },
+
+  async create(data) {
+    const user = new User({
+      email: data.email,
+      username: data.username || data.email,
+      password: data.password,
+      role: data.role || "user",
+    });
+    return await user.save();
+  },
+
+  async update(id, data) {
+    return await User.findByIdAndUpdate(id, data, { new: true });
+  },
+
+  async remove(id) {
+    const result = await User.findByIdAndDelete(id);
+    return !!result;
+  }
 };
