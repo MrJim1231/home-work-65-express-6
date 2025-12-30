@@ -3,18 +3,15 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 
 const User = require("../models/User");
+const validateUser = require("../middlewares/validateUser");
 
 const router = express.Router();
 
 /**
  * 🔐 Регистрация
  */
-router.post("/register", async (req, res) => {
+router.post("/register", validateUser, async (req, res) => {
   const { username, password } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).send("Username and password are required");
-  }
 
   // хешируем пароль
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -48,7 +45,7 @@ router.post("/register", async (req, res) => {
 /**
  * 🔐 Логин
  */
-router.post("/login", async (req, res) => {
+router.post("/login", validateUser, async (req, res) => {
   const { username, password } = req.body;
 
   const user = User.getAll().find((u) => u.username === username);

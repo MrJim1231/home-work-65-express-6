@@ -12,25 +12,8 @@ const passport = require("./config/passport");
 // Swagger UI
 const { swaggerUi, swaggerDocument } = require("./swagger");
 
-// API routes
-const indexRoutes = require("./routes/indexRoutes");
-const userRoutes = require("./routes/userRoutes");
-const articleRoutes = require("./routes/articleRoutes");
-
-// HTML pages
-const userPages = require("./viewsRoutes/userPages");
-const articlePages = require("./viewsRoutes/articlePages");
-
-// cookies (theme)
-const themeRoutes = require("./routes/themeRoutes");
-
-// 🔐 JWT routes (ОСТАВЛЯЕМ)
-const authRoutes = require("./routes/authRoutes");
-const profileRoutes = require("./routes/profileRoutes");
-
-// 🔐 Passport routes (НОВОЕ)
-const passportAuthRoutes = require("./routes/passportAuthRoutes");
-const protectedRoutes = require("./routes/protectedRoutes");
+// Consolidated Routes
+const allRoutes = require("./routes/index");
 
 // middleware
 const errorHandler = require("./middlewares/errorHandler");
@@ -90,25 +73,7 @@ app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 // routes
 // =======================
 
-// main page
-app.use("/", indexRoutes);
-
-// API (JWT)
-app.use("/api/users", userRoutes);
-app.use("/api/articles", articleRoutes);
-app.use("/api/auth", authRoutes);
-app.use("/api/profile", profileRoutes);
-
-// cookies (theme)
-app.use("/theme", themeRoutes);
-
-// 🔐 Passport auth (SESSION)
-app.use("/auth", passportAuthRoutes); // /auth/register /login /logout
-app.use("/protected", protectedRoutes); // protected via passport session
-
-// HTML pages
-app.use("/users", userPages);
-app.use("/articles", articlePages);
+app.use("/", allRoutes);
 
 // =======================
 // 404

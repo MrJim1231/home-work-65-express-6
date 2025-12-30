@@ -2,16 +2,13 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 const passport = require("../config/passport");
 const User = require("../models/User");
+const validateUser = require("../middlewares/validateUser");
 
 const router = express.Router();
 
 // Регистрация (email + password)
-router.post("/register", async (req, res) => {
+router.post("/register", validateUser, async (req, res) => {
   const { email, password, username } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).send("Email and password are required");
-  }
 
   const exists = User.getByEmail(email);
   if (exists) {
@@ -38,7 +35,7 @@ router.post("/register", async (req, res) => {
 });
 
 // Логин (через passport-local)
-router.post("/login", (req, res, next) => {
+router.post("/login", validateUser, (req, res, next) => {
   passport.authenticate("local", (err, user, info) => {
     if (err) return next(err);
     if (!user)
