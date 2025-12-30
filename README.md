@@ -157,15 +157,16 @@ project/
 │   ├── User.js
 │   └── Article.js
 │
-├── routes/                    # API и auth маршруты
-│   ├── indexRoutes.js         # /
-│   ├── userRoutes.js          # /api/users (JWT)
-│   ├── articleRoutes.js       # /api/articles (JWT + role)
-│   ├── themeRoutes.js         # /theme/:theme
-│   ├── authRoutes.js          # /api/auth (JWT login/register/logout)
-│   ├── profileRoutes.js       # /api/profile (JWT protected)
-│   ├── passportAuthRoutes.js  # /auth (Passport session auth)
-│   └── protectedRoutes.js     # /protected (Passport protected)
+├── routes/                    # Маршрутизация
+│   ├── index.js               # Главный роутер (агрегатор всех путей)
+│   ├── indexRoutes.js         # Главная страница /
+│   ├── userRoutes.js          # API пользователей
+│   ├── articleRoutes.js       # API статей (RBAC)
+│   ├── themeRoutes.js         # Переключение темы
+│   ├── authRoutes.js          # JWT аутентификация
+│   ├── profileRoutes.js       # Защищенный профиль (JWT)
+│   ├── passportAuthRoutes.js  # Passport аутентификация
+│   └── protectedRoutes.js     # Защищенный маршрут (Sessions)
 │
 ├── viewsRoutes/               # HTML-страницы (server-side rendering)
 │   ├── userPages.js           # PUG pages
@@ -240,9 +241,29 @@ Passport використовується для демонстрації **sess
 - Паролі зберігаються у вигляді **bcrypt hash**
 - Після успішного логіну створюється **серверна сесія**
 - Ідентифікатор сесії зберігається в **httpOnly cookie**
-- Cookie має налаштування:
-  - `httpOnly: true`
-  - `secure: true` (у production)
-  - `sameSite: lax`
+- Cookie має налаштування `httpOnly: true`, `secure: true` (у production), `sameSite: lax`.
+- Дані сесій та користувачів також зберігаються у **MongoDB**.
 
 ---
+
+## 🧪 Як перевіряти проект
+
+### 1. Перевірка API (Swagger)
+Найкращий спосіб перевірити REST API — відкрити **Swagger UI**:
+👉 [http://localhost:3000/docs](http://localhost:3000/docs)
+
+Там можна протестувати реєстрацію, логін та CRUD операції для користувачів та статей.
+
+### 2. Перевірка HTML-сторінок
+Просто перейдіть у браузері на:
+- Головна: [http://localhost:3000/](http://localhost:3000/)
+- Користувачі (PUG): [http://localhost:3000/users](http://localhost:3000/users)
+- Статті (EJS): [http://localhost:3000/articles](http://localhost:3000/articles)
+
+### 3. Перевірка бази даних
+Після виконання будь-яких операцій (реєстрація або створення статті) ви можете зайти в свій **MongoDB Atlas Dashboard** і побачити нові запіси в колекціях.
+
+### 4. Перевірка авторизації
+- Спробуйте зайти на `/api/articles` без логіну — ви отримаєте `401 Unauthorized`.
+- Залогіньтесь через `/api/auth/login` (отримайте cookie) і спробуйте знову.
+- Якщо ваша роль не `admin`, ви отримаєте `403 Forbidden` при спробі редагування статей.
