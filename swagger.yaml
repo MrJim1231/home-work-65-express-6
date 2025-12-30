@@ -1,0 +1,348 @@
+# prettier-ignore
+openapi: 3.0.0
+
+info:
+  title: Express MVC Server with JWT Authentication
+  version: 1.0.0
+  description: >
+    Учебный сервер на Express с архитектурой MVC.
+
+    Реализовано:
+      - MVC архитектура
+      - middleware логирования
+      - валидация данных (Joi)
+      - JWT авторизация (httpOnly cookies)
+      - Role-based access control (admin)
+      - Cookies (theme)
+      - HTML страницы (PUG / EJS)
+
+servers:
+  - url: http://localhost:3000
+
+# ======================
+# SECURITY
+# ======================
+components:
+  securitySchemes:
+    JwtCookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: JWT, сохранённый в httpOnly cookie
+
+# ======================
+# PATHS
+# ======================
+paths:
+  /:
+    get:
+      summary: Главная HTML-страница
+      description: Главная страница приложения (PUG).
+      responses:
+        "200":
+          description: HTML страница
+          content:
+            text/html:
+              schema:
+                type: string
+
+  # ======================
+  # AUTH API (JWT)
+  # ======================
+  /api/auth/register:
+    post:
+      summary: Регистрация пользователя
+      description: >
+        Создаёт пользователя, генерирует JWT и
+        сохраняет его в httpOnly cookie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  example: admin
+                password:
+                  type: string
+                  example: 123456
+      responses:
+        "201":
+          description: Пользователь зарегистрирован
+
+  /api/auth/login:
+    post:
+      summary: Вход пользователя
+      description: >
+        Проверяет логин и пароль,
+        создаёт JWT и сохраняет его в httpOnly cookie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  example: admin
+                password:
+                  type: string
+                  example: 123456
+      responses:
+        "200":
+          description: Успешный вход
+
+  /api/auth/logout:
+    get:
+      summary: Выход пользователя
+      description: Удаляет JWT cookie.
+      responses:
+        "200":
+          description: Выход выполнен
+
+  /api/profile:
+    get:
+      summary: Защищённый маршрут
+      description: Требует JWT в httpOnly cookie.
+      security:
+        - JwtCookieAuth: []
+      responses:
+        "200":
+          description: Доступ разрешён
+        "401":
+          description: Не авторизован
+
+  # ======================
+  # USERS API
+  # ======================
+  /api/users:
+    get:
+      summary: Получить всех пользователей
+      security:
+        - JwtCookieAuth: []
+      responses:
+        "200":
+          description: Список пользователей
+
+    post:
+      summary: Создать пользователя
+      security:
+        - JwtCookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "201":
+          description: Пользователь создан
+        "400":
+          description: Ошибка валидации
+
+  /api/users/{userId}:
+    get:
+      summary: Получить пользователя по ID
+      security:
+        - JwtCookieAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Пользователь найден
+        "404":
+          description: Не найден
+
+    put:
+      summary: Обновить пользователя
+      security:
+        - JwtCookieAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Обновлён
+        "404":
+          description: Не найден
+
+    delete:
+      summary: Удалить пользователя
+      security:
+        - JwtCookieAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Удалён
+        "404":
+          description: Не найден
+
+  # ======================
+  # ARTICLES API (ADMIN)
+  # ======================
+  /api/articles:
+    get:
+      summary: Получить список статей
+      description: Доступно только для admin.
+      security:
+        - JwtCookieAuth: []
+      responses:
+        "200":
+          description: Список статей
+        "403":
+          description: Нет прав доступа
+
+    post:
+      summary: Создать статью
+      description: Доступно только для admin.
+      security:
+        - JwtCookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+      responses:
+        "201":
+          description: Статья создана
+        "403":
+          description: Нет прав доступа
+
+  /api/articles/{articleId}:
+    get:
+      summary: Получить статью по ID
+      description: Доступно только для admin.
+      security:
+        - JwtCookieAuth: []
+      parameters:
+        - in: path
+          name: articleId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Найдена
+        "404":
+          description: Не найдена
+        "403":
+          description: Нет прав доступа
+
+    put:
+      summary: Обновить статью
+      description: Доступно только для admin.
+      security:
+        - JwtCookieAuth: []
+      parameters:
+        - in: path
+          name: articleId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Обновлена
+        "403":
+          description: Нет прав доступа
+
+    delete:
+      summary: Удалить статью
+      description: Доступно только для admin.
+      security:
+        - JwtCookieAuth: []
+      parameters:
+        - in: path
+          name: articleId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Удалена
+        "403":
+          description: Нет прав доступа
+
+  # ======================
+  # HTML PAGES
+  # ======================
+  /users:
+    get:
+      summary: HTML-страница пользователей (PUG)
+      responses:
+        "200":
+          description: HTML страница
+
+  /users/{userId}:
+    get:
+      summary: HTML-страница пользователя (PUG)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: HTML страница
+        "404":
+          description: Не найден
+
+  /articles:
+    get:
+      summary: HTML-страница статей (EJS)
+      responses:
+        "200":
+          description: HTML страница
+
+  /articles/{articleId}:
+    get:
+      summary: HTML-страница статьи (EJS)
+      parameters:
+        - in: path
+          name: articleId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: HTML страница
+        "404":
+          description: Не найдена

@@ -1,0 +1,38 @@
+doctype html
+html
+  head
+    title Домашка Express + PUG + EJS
+    link(rel="stylesheet", href="/styles.css")
+    link(rel="icon", href="/favicon.ico")
+  body(class=theme)
+    h1 Добро пожаловать!
+    p Выберите раздел:
+
+    ul
+      li
+        a(href="/users") 👤 Пользователи (PUG)
+      li
+        a(href="/articles") 📰 Статьи (EJS)
+
+    hr
+
+    h2 🎨 Тема оформления
+
+    label.switch
+      input(
+        type="checkbox"
+        id="themeToggle"
+        checked=theme === 'dark'
+      )
+      span.slider
+
+    p#themeText Текущая тема: #{theme}
+
+    script.
+      const toggle = document.getElementById('themeToggle');
+
+      toggle.addEventListener('change', () => {
+        const theme = toggle.checked ? 'dark' : 'light';
+        fetch(`/theme/${theme}`)
+          .then(() => location.reload());
+      });

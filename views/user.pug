@@ -1,0 +1,11 @@
+doctype html
+html
+  head
+    title= title
+    link(rel="stylesheet", href="/styles.css")
+    link(rel="icon", href="/favicon.ico")
+  body(class=theme)
+    h1= user.username
+    p ID: #{user.id}
+    p Password: #{user.password}
+    a(href="/users") ← Назад
